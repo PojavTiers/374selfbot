@@ -11,7 +11,26 @@ import datetime
 import threading
 from flask import Flask
 
-# --- CONFIGURATION ---
+# ==========================================
+# 1. START FAKE WEB SERVER FOR RENDER (MUST BE AT TOP)
+# ==========================================
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Selfbot is running!"
+
+def run_server():
+    # Render assigns a PORT env variable. Default to 8080 if missing.
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host='0.0.0.0', port=port)
+
+# Start the server immediately in a background thread
+threading.Thread(target=run_server, daemon=True).start()
+
+# ==========================================
+# 2. SELFBOT CONFIGURATION & CODE
+# ==========================================
 CONFIG_FILE = 'config.json'
 TOKENS_RAW = os.getenv('DISCORD_TOKEN')
 
@@ -24,18 +43,6 @@ if not TOKENS:
 
 print(f"Found {len(TOKENS)} token(s). Starting clients...")
 
-# --- FAKE WEB SERVER FOR RENDER ---
-app = Flask(__name__)
-
-@app.route('/')
-def home():
-    return "Selfbot is running!"
-
-def run_server():
-    port = int(os.environ.get("PORT", 8080))
-    app.run(host='0.0.0.0', port=port)
-
-# --- SELFBOT CLASS ---
 class SafeSelfBot(discord.Client):
     def __init__(self, token_index=0):
         super().__init__(self_bot=True)
@@ -1156,8 +1163,4 @@ def run_all_clients():
         loop.close()
 
 if __name__ == "__main__":
-    # Start the web server in a background thread so Render doesn't kill the app
-    threading.Thread(target=run_server, daemon=True).start()
-    
-    # Start the selfbot
     run_all_clients()
